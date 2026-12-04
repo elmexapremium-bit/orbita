@@ -151,18 +151,18 @@ class WebPool(private val activity: Activity, private val host: WebHost) {
             }
 
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
-                progress[net.id] = 5
+                this@WebPool.progress[net.id] = 5
             }
 
             override fun onPageFinished(view: WebView, url: String?) {
-                progress[net.id] = 100
+                this@WebPool.progress[net.id] = 100
                 CookieManager.getInstance().flush()
             }
         }
 
         webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView, newProgress: Int) {
-                progress[net.id] = newProgress
+                this@WebPool.progress[net.id] = newProgress
             }
 
             override fun onReceivedIcon(view: WebView, icon: Bitmap?) {
