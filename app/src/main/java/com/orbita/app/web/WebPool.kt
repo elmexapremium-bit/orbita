@@ -64,6 +64,7 @@ class WebPool(private val activity: Activity, private val host: WebHost) {
 
     init {
         CookieManager.getInstance().setAcceptCookie(true)
+        Blocklist.load(activity)
         for (n in Networks.all) {
             val f = File(iconDir, "${n.id}.png")
             if (f.exists()) BitmapFactory.decodeFile(f.path)?.let { icons[n.id] = it.asImageBitmap() }
@@ -195,7 +196,9 @@ class WebPool(private val activity: Activity, private val host: WebHost) {
             }
 
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-                if (blockTrackers && !request.isForMainFrame && Blocklist.blocks(request.url.host)) {
+                val host = request.url.host
+                // Nunca se bloquea el contenido de la propia red; sí los anuncios de terceros.
+                if (blockTrackers && !request.isForMainFrame && !net.owns(host) && Blocklist.blocks(host)) {
                     return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
                 }
                 return null
@@ -206,11 +209,11 @@ class WebPool(private val activity: Activity, private val host: WebHost) {
             }
 
             override fun onPageCommitVisible(view: WebView, url: String?) {
-                view.evaluateJavascript(NoAppNag.SCRIPT, null)
+                inject(view)
             }
 
             override fun onPageFinished(view: WebView, url: String?) {
-                view.evaluateJavascript(NoAppNag.SCRIPT, null)
+                inject(view)
                 this@WebPool.progress[net.id] = 100
                 CookieManager.getInstance().flush()
             }
@@ -257,6 +260,11 @@ class WebPool(private val activity: Activity, private val host: WebHost) {
         setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
             download(url, userAgent, contentDisposition, mimeType)
         }
+    }
+
+    private fun inject(view: WebView) {
+        view.evaluateJavascript(NoAppNag.SCRIPT, null)
+        if (blockTrackers) view.evaluateJavascript(AdHide.SCRIPT, null)
     }
 
     /** Decide si un enlace se queda en la red o sale al navegador. Devuelve true si lo gestionamos nosotros. */
@@ -328,9 +336,12 @@ class WebPool(private val activity: Activity, private val host: WebHost) {
     }
 }
 
-/** Rastreadores y anuncios de terceros conocidos (los anuncios propios de cada red no se pueden quitar así). */
+/**
+ * Bloqueo de anuncios y rastreadores por dominio: una lista base y las listas públicas
+ * (StevenBlack, AdGuard, EasyList España) que se meten en la app al compilar.
+ */
 object Blocklist {
-    private val hosts = setOf(
+    private val builtin = setOf(
         "doubleclick.net", "googlesyndication.com", "googleadservices.com", "google-analytics.com",
         "googletagmanager.com", "googletagservices.com", "adservice.google.com", "pagead2.googlesyndication.com",
         "ads-twitter.com", "ads-api.twitter.com", "static.ads-twitter.com",
@@ -339,12 +350,30 @@ object Blocklist {
         "alb.reddit.com", "events.redditmedia.com", "events.reddit.com",
         "scorecardresearch.com", "criteo.com", "criteo.net", "taboola.com", "outbrain.com",
         "amazon-adsystem.com", "adnxs.com", "hotjar.com", "branch.io", "app-measurement.com",
+        "seedtag.com", "teads.tv", "smartadserver.com", "rubiconproject.com", "pubmatic.com",
+        "openx.net", "casalemedia.com", "adform.net", "yieldlove.com", "richaudience.com",
     )
+
+    @Volatile
+    private var big: Set<String> = emptySet()
+
+    fun load(context: Context) {
+        Thread {
+            runCatching {
+                val set = HashSet<String>(200_000)
+                context.assets.open("adhosts.txt").bufferedReader().useLines { lines ->
+                    lines.forEach { if (it.isNotBlank()) set.add(it.trim()) }
+                }
+                big = set
+            }
+        }.apply { isDaemon = true; name = "orbita-blocklist" }.start()
+    }
 
     fun blocks(host: String?): Boolean {
         var h = host?.lowercase() ?: return false
+        val list = big
         while (true) {
-            if (h in hosts) return true
+            if (h in builtin || h in list) return true
             val dot = h.indexOf('.')
             if (dot < 0 || h.indexOf('.', dot + 1) < 0) return false
             h = h.substring(dot + 1)

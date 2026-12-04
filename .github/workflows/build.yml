@@ -40,6 +40,11 @@ jobs:
             echo "::warning::Faltan los secretos de firma: el APK no se publicará como versión."
           fi
 
+      - name: Listas de bloqueo de anuncios
+        run: |
+          mkdir -p app/src/main/assets
+          python3 .github/scripts/adhosts.py app/src/main/assets/adhosts.txt
+
       - name: Compilar APK
         run: |
           chmod +x gradlew

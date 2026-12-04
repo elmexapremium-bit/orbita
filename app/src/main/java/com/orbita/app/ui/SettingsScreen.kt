@@ -146,9 +146,9 @@ fun SettingsScreen(a: MainActivity, updates: Updates, onWiped: () -> Unit, onClo
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Bloquear rastreadores", color = Space.Star, fontSize = 16.sp)
+                    Text("Bloquear anuncios y rastreadores", color = Space.Star, fontSize = 16.sp)
                     Text(
-                        "Corta anuncios y analítica de terceros. Los posts patrocinados de cada red siguen apareciendo.",
+                        "Quita anuncios de webs como EOL y la analítica de terceros. Los posts patrocinados dentro de cada red pueden seguir saliendo.",
                         color = Space.Dim, fontSize = 12.sp,
                     )
                 }
