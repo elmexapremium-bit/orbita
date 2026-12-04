@@ -61,10 +61,10 @@ object NoAppNag {
     for (var i = 0; i < btns.length; i++) {
       if (DISMISS.test(label(btns[i]))) { btns[i].click(); return; }
     }
-    var modal = box.getAttribute('role') === 'dialog' || box.getAttribute('aria-modal') === 'true' ||
-      box.getBoundingClientRect().height > innerHeight * 0.4;
+    // Solo se quita la ventana entera si es una ventana emergente de verdad;
+    // si es la propia página (como el visor de TikTok), solo se quita el botón.
+    var modal = box.getAttribute('role') === 'dialog' || box.getAttribute('aria-modal') === 'true';
     if (!modal) {
-      // Barra fija (cabecera, menú): solo se quita el botón, no la barra entera.
       el.style.setProperty('display', 'none', 'important');
       return;
     }
