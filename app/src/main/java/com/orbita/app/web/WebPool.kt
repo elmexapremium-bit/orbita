@@ -147,7 +147,7 @@ class WebPool(private val activity: Activity, private val host: WebHost) {
         webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (!request.isForMainFrame) return false
-                return route(view, net, request.url)
+                return route(view, net, request.url, request.hasGesture() || request.isRedirect)
             }
 
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
@@ -161,7 +161,12 @@ class WebPool(private val activity: Activity, private val host: WebHost) {
                 this@WebPool.progress[net.id] = 5
             }
 
+            override fun onPageCommitVisible(view: WebView, url: String?) {
+                view.evaluateJavascript(NoAppNag.SCRIPT, null)
+            }
+
             override fun onPageFinished(view: WebView, url: String?) {
+                view.evaluateJavascript(NoAppNag.SCRIPT, null)
                 this@WebPool.progress[net.id] = 100
                 CookieManager.getInstance().flush()
             }
@@ -211,8 +216,10 @@ class WebPool(private val activity: Activity, private val host: WebHost) {
     }
 
     /** Decide si un enlace se queda en la red o sale al navegador. Devuelve true si lo gestionamos nosotros. */
-    private fun route(view: WebView, net: Network, uri: Uri): Boolean {
+    private fun route(view: WebView, net: Network, uri: Uri, byUser: Boolean): Boolean {
         val scheme = uri.scheme?.lowercase()
+        // Saltos a la Play Store o a "abre la app": bloqueados siempre.
+        if (NoAppNag.isStoreLink(uri)) return true
         if (scheme == "http" || scheme == "https") {
             if (net.owns(uri.host)) {
                 // Las redes siempre por HTTPS: si algo pide HTTP, se sube a HTTPS.
@@ -222,8 +229,9 @@ class WebPool(private val activity: Activity, private val host: WebHost) {
                 }
                 return false
             }
-            // Enlace a otra red de Órbita o a una web externa: al navegador del sistema.
-            openExternal(uri)
+            // Enlace externo: al navegador, pero solo si lo has tocado tú
+            // (una web no puede sacarte de Órbita por su cuenta).
+            if (byUser) openExternal(uri)
             return true
         }
         if (scheme == "intent") {
@@ -233,7 +241,8 @@ class WebPool(private val activity: Activity, private val host: WebHost) {
             }.getOrNull()
             if (fallback != null) {
                 val f = Uri.parse(fallback)
-                if (net.owns(f.host)) view.loadUrl(fallback) else openExternal(f)
+                if (net.owns(f.host)) view.loadUrl(fallback)
+                else if (byUser && !NoAppNag.isStoreLink(f)) openExternal(f)
             }
             return true
         }
