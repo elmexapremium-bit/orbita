@@ -128,7 +128,14 @@ class WebPool(private val activity: Activity, private val host: WebHost) {
             useWideViewPort = true
             builtInZoomControls = false
             setSupportMultipleWindows(false)
-            mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+            // Nada sin cifrar dentro de páginas HTTPS, y las webs no pueden leer archivos del móvil.
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            allowFileAccess = false
+            allowContentAccess = false
+            @Suppress("DEPRECATION")
+            allowFileAccessFromFileURLs = false
+            @Suppress("DEPRECATION")
+            allowUniversalAccessFromFileURLs = false
             cacheMode = WebSettings.LOAD_DEFAULT
             // Algunas redes bloquean las WebView: nos presentamos como Chrome para móvil.
             userAgentString = userAgentString
@@ -207,7 +214,14 @@ class WebPool(private val activity: Activity, private val host: WebHost) {
     private fun route(view: WebView, net: Network, uri: Uri): Boolean {
         val scheme = uri.scheme?.lowercase()
         if (scheme == "http" || scheme == "https") {
-            if (net.owns(uri.host)) return false
+            if (net.owns(uri.host)) {
+                // Las redes siempre por HTTPS: si algo pide HTTP, se sube a HTTPS.
+                if (scheme == "http") {
+                    view.loadUrl(uri.buildUpon().scheme("https").build().toString())
+                    return true
+                }
+                return false
+            }
             // Enlace a otra red de Órbita o a una web externa: al navegador del sistema.
             openExternal(uri)
             return true
