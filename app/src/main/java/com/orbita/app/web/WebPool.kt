@@ -59,6 +59,8 @@ class WebPool(private val activity: Activity, private val host: WebHost) {
     private var fullscreenCallback: WebChromeClient.CustomViewCallback? = null
 
     var blockTrackers = true
+    var desktop: Set<String> = emptySet()
+    private var mobileUa: String? = null
 
     init {
         CookieManager.getInstance().setAcceptCookie(true)
@@ -78,6 +80,46 @@ class WebPool(private val activity: Activity, private val host: WebHost) {
     }
 
     fun reload(id: String) = views[id]?.reload()
+
+    /** Chrome de ordenador con la misma versión que el WebView del móvil. */
+    private fun desktopUa(mobile: String): String {
+        val chrome = Regex("Chrome/[\\d.]+").find(mobile)?.value ?: "Chrome/131.0.0.0"
+        return "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) $chrome Safari/537.36"
+    }
+
+    fun setDesktop(net: Network, on: Boolean) {
+        desktop = if (on) desktop + net.id else desktop - net.id
+        val view = views[net.id] ?: return
+        val mobile = mobileUa ?: return
+        view.settings.userAgentString = if (on) desktopUa(mobile) else mobile
+        view.loadUrl(net.home)
+    }
+
+    /** Borra cookies y datos guardados de una sola red (cierra su sesión). */
+    fun resetNetwork(net: Network) {
+        views.remove(net.id)?.let {
+            (it.parent as? ViewGroup)?.removeView(it)
+            it.destroy()
+        }
+        progress.remove(net.id)
+        // Solo los dominios propios de la red (no los compartidos, para no cerrar otras sesiones).
+        val shared = Networks.all.filter { it.id != net.id }.flatMap { it.hosts }.toSet()
+        val own = net.hosts.filter { it !in shared }
+        val cm = CookieManager.getInstance()
+        for (h in own) {
+            for (origin in listOf("https://$h", "https://www.$h", "https://m.$h")) {
+                WebStorage.getInstance().deleteOrigin(origin)
+                cm.getCookie(origin)?.split(';')?.forEach { c ->
+                    val name = c.substringBefore('=').trim()
+                    if (name.isNotEmpty()) {
+                        cm.setCookie(origin, "$name=; Max-Age=0; Path=/")
+                        cm.setCookie(origin, "$name=; Max-Age=0; Path=/; Domain=.$h")
+                    }
+                }
+            }
+        }
+        cm.flush()
+    }
 
     fun goHome(net: Network) = views[net.id]?.loadUrl(net.home)
 
@@ -138,9 +180,11 @@ class WebPool(private val activity: Activity, private val host: WebHost) {
             allowUniversalAccessFromFileURLs = false
             cacheMode = WebSettings.LOAD_DEFAULT
             // Algunas redes bloquean las WebView: nos presentamos como Chrome para móvil.
-            userAgentString = userAgentString
+            val mobile = userAgentString
                 .replace("; wv)", ")")
                 .replace(Regex("Version/\\d+\\.\\d+ "), "")
+            mobileUa = mobile
+            userAgentString = if (net.id in desktop) desktopUa(mobile) else mobile
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
 

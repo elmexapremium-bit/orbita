@@ -33,6 +33,19 @@ class Prefs(context: Context) {
         get() = sp.getFloat("orbY", 0.78f)
         set(v) = sp.edit().putFloat("orbY", v).apply()
 
+    /** Redes que se abren en versión de ordenador. */
+    var desktop: Set<String>
+        get() = sp.getStringSet("desktop", null)?.toSet()
+            ?: Networks.all.filter { it.desktopByDefault }.map { it.id }.toSet()
+        set(v) = sp.edit().putStringSet("desktop", v).apply()
+
+    /** Tareas de limpieza que se hacen una sola vez tras actualizar. */
+    fun once(key: String): Boolean {
+        if (sp.getBoolean("once_$key", false)) return false
+        sp.edit().putBoolean("once_$key", true).apply()
+        return true
+    }
+
     var blockTrackers: Boolean
         get() = sp.getBoolean("blockTrackers", true)
         set(v) = sp.edit().putBoolean("blockTrackers", v).apply()

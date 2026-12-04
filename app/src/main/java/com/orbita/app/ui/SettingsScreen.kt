@@ -1,6 +1,8 @@
 package com.orbita.app.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
@@ -48,12 +51,14 @@ import com.orbita.app.MainActivity
 import com.orbita.app.data.Networks
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SettingsScreen(a: MainActivity, updates: Updates, onWiped: () -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var block by remember { mutableStateOf(a.prefs.blockTrackers) }
     var confirmWipe by remember { mutableStateOf(false) }
+    var resetTarget by remember { mutableStateOf<String?>(null) }
 
     Column(
         Modifier
@@ -70,23 +75,40 @@ fun SettingsScreen(a: MainActivity, updates: Updates, onWiped: () -> Unit, onClo
             Text("Ajustes", color = Space.Star, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
 
-        Section("Tus redes", "El orden es el de la rueda, empezando arriba")
+        Section(
+            "Tus redes",
+            "El orden es el de la rueda, empezando arriba. El icono de pantalla abre la versión de ordenador. " +
+                "Mantén pulsada una red para borrar sus datos.",
+        )
         Panel {
             a.order.forEachIndexed { index, id ->
                 val net = Networks.byId(id) ?: return@forEachIndexed
                 val shown = id !in a.hidden
+                val pc = id in a.desktop
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .combinedClickable(onClick = {}, onLongClick = { resetTarget = id })
+                        .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
                 ) {
                     Box(Modifier.size(38.dp)) { NetBadge(net, a.pool.icons[id], 38.dp) }
                     Spacer(Modifier.width(12.dp))
                     Text(
                         net.name,
                         color = if (shown) Space.Star else Space.Dim,
-                        fontSize = 16.sp,
+                        fontSize = 15.sp,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
+                    IconButton(onClick = { a.setDesktop(id, !pc) }) {
+                        Icon(
+                            Icons.Rounded.Computer,
+                            if (pc) "Versión de ordenador activada" else "Versión de móvil",
+                            tint = if (pc) Space.Amber else Space.PanelHi,
+                        )
+                    }
                     IconButton(onClick = {
                         if (index > 0) {
                             a.order.add(index - 1, a.order.removeAt(index)); a.saveOrder()
@@ -181,6 +203,28 @@ fun SettingsScreen(a: MainActivity, updates: Updates, onWiped: () -> Unit, onClo
             fontSize = 12.sp,
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
         )
+    }
+
+    resetTarget?.let { id ->
+        val net = Networks.byId(id)
+        if (net != null) {
+            AlertDialog(
+                onDismissRequest = { resetTarget = null },
+                containerColor = Space.Panel,
+                title = { Text("¿Borrar los datos de ${net.name}?") },
+                text = { Text("Se cerrará tu sesión en ${net.name} y se borrará lo que guarda. Las demás redes no se tocan.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        resetTarget = null
+                        a.pool.resetNetwork(net)
+                        onWiped()
+                    }) { Text("Borrar", color = Space.Coral) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { resetTarget = null }) { Text("Cancelar", color = Space.Dim) }
+                },
+            )
+        }
     }
 
     if (confirmWipe) {

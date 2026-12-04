@@ -12,6 +12,8 @@ data class Network(
     val color: Long,
     val mono: String,
     val hosts: List<String>,
+    /** Abrir por defecto la versión de ordenador (TikTok móvil corta tras pocos vídeos). */
+    val desktopByDefault: Boolean = false,
 )
 
 object Networks {
@@ -26,6 +28,7 @@ object Networks {
         Network(
             "tiktok", "TikTok", "https://www.tiktok.com/", 0xFF1C1C24L, "Tt",
             listOf("tiktok.com", "tiktokv.com") + auth,
+            desktopByDefault = true,
         ),
         Network(
             "x", "X", "https://x.com/home", 0xFF26262EL, "X",

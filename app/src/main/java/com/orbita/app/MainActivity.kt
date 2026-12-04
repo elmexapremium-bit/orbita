@@ -33,6 +33,7 @@ class MainActivity : ComponentActivity(), WebHost {
     /** Orden y visibilidad de las redes (se edita en Ajustes). */
     val order = mutableStateListOf<String>()
     val hidden = mutableStateListOf<String>()
+    val desktop = mutableStateListOf<String>()
     var current by mutableStateOf("instagram")
 
     private var fileCallback: ValueCallback<Array<Uri>>? = null
@@ -48,7 +49,13 @@ class MainActivity : ComponentActivity(), WebHost {
         )
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
-        pool = WebPool(this, this).also { it.blockTrackers = prefs.blockTrackers }
+        pool = WebPool(this, this).also {
+            it.blockTrackers = prefs.blockTrackers
+            it.desktop = prefs.desktop
+        }
+        desktop.addAll(prefs.desktop)
+        // TikTok móvil guarda un bloqueo tras pocos vídeos: se limpia una vez al actualizar.
+        if (prefs.once("tiktok_reset_1")) Networks.byId("tiktok")?.let { pool.resetNetwork(it) }
         order.addAll(prefs.order)
         hidden.addAll(prefs.hidden)
         current = prefs.last?.takeIf { it in visible() } ?: visible().firstOrNull() ?: Networks.all.first().id
@@ -71,6 +78,13 @@ class MainActivity : ComponentActivity(), WebHost {
         prefs.order = order.toList()
         prefs.hidden = hidden.toSet()
         if (current !in visible()) visible().firstOrNull()?.let { select(it) }
+    }
+
+    fun setDesktop(id: String, on: Boolean) {
+        val net = Networks.byId(id) ?: return
+        if (on) { if (id !in desktop) desktop.add(id) } else desktop.remove(id)
+        prefs.desktop = desktop.toSet()
+        pool.setDesktop(net, on)
     }
 
     fun setFullscreen(on: Boolean) {
