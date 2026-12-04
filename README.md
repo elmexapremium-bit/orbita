@@ -2,7 +2,7 @@
 
 Todas tus redes sociales en una sola app Android, sin ir cambiando de app.
 
-- Instagram, TikTok, X, Facebook, Reddit, Threads y Bluesky, cada una con su sesión guardada.
+- Instagram, TikTok, X, Facebook, Reddit, Threads, Bluesky y el foro EOL (ElOtroLado), cada una con su sesión guardada.
 - Un orbe flotante (arrástralo a cualquier borde): tócalo y las redes salen en una rueda a su alrededor.
 - Mantén pulsado el orbe para recargar; con la rueda abierta, para volver al inicio de la red.
 - Cada red se queda abierta donde la dejaste; los enlaces externos se abren en tu navegador.

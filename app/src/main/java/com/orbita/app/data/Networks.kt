@@ -47,6 +47,10 @@ object Networks {
             "bluesky", "Bluesky", "https://bsky.app/", 0xFF1A7BEAL, "Bs",
             listOf("bsky.app", "bsky.social") + auth,
         ),
+        Network(
+            "eol", "EOL", "https://www.elotrolado.net/", 0xFF2E8B7AL, "EOL",
+            listOf("elotrolado.net"),
+        ),
     )
 
     fun byId(id: String?): Network? = all.firstOrNull { it.id == id }
