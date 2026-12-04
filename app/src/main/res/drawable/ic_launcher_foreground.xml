@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- órbita -->
+    <path android:strokeColor="#FFFFFF" android:strokeAlpha="0.55" android:strokeWidth="2.2"
+        android:fillColor="#00000000"
+        android:pathData="M30,54a24,24 0 1,0 48,0a24,24 0 1,0 -48,0z" />
+    <!-- planeta -->
+    <path android:pathData="M43,54a11,11 0 1,0 22,0a11,11 0 1,0 -22,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear"
+                android:startX="44" android:startY="43" android:endX="64" android:endY="65"
+                android:startColor="#8E6BFF" android:endColor="#FF6B8B" />
+        </aapt:attr>
+    </path>
+    <!-- satélites -->
+    <path android:fillColor="#FFC56B" android:pathData="M49.5,30a4.5,4.5 0 1,0 9,0a4.5,4.5 0 1,0 -9,0z" />
+    <path android:fillColor="#6BE3FF" android:pathData="M70.8,66a4,4 0 1,0 8,0a4,4 0 1,0 -8,0z" />
+    <path android:fillColor="#FF6B8B" android:pathData="M29.7,66a3.5,3.5 0 1,0 7,0a3.5,3.5 0 1,0 -7,0z" />
+</vector>
